@@ -17,6 +17,10 @@
   <label>User <input name="user" value="admin" autocomplete="username" required></label>
   <label>Password <input name="password" type="password" autocomplete="current-password" required></label>
   <button class="primary">Log in</button>
+  <details><summary>About and support</summary>
+    <p>Version <span class="ver">1.2.0</span><br>Developed by Merlion Softworks</p>
+    <p>Support<br><a href="mailto:merlion.softworks@gmail.com">merlion.softworks@gmail.com</a><br><a href="tel:+918075557217">8075557217</a></p>
+  </details>
 </form>
 
 <div id="app" hidden>
@@ -29,6 +33,7 @@
       <button data-tab="customers">Customers</button>
       <button data-tab="staff">Staff <span id="pending" class="badge" hidden></span></button>
       <button data-tab="settings">Settings</button>
+      <button data-tab="about">About</button>
     </nav>
   </header>
 
@@ -82,6 +87,15 @@
       <span class="muted">Phone app: <a href="app.apk" download="fieldmate.apk">download the APK</a></span></div>
     <div id="requests"></div>
     <div class="scroll"><table id="stafflist"></table></div>
+  </main>
+
+  <main id="tab-about" hidden>
+    <section>
+      <h2>FieldMate</h2>
+      <p>Version <span class="ver">1.2.0</span><br>Developed by Merlion Softworks</p>
+      <p>Support<br><a href="mailto:merlion.softworks@gmail.com">merlion.softworks@gmail.com</a><br><a href="tel:+918075557217">8075557217</a></p>
+      <p><a href="app.apk" download="fieldmate.apk">Download the phone app</a></p>
+    </section>
   </main>
 
   <main id="tab-settings" hidden>

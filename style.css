@@ -19,6 +19,7 @@ h2 { font-size: 17px; margin: 0 0 8px; }
 #login { max-width: 330px; margin: 12vh auto; padding: 24px; background: #fff; border: 1px solid var(--line); border-radius: 10px; }
 #login h1 { margin: 0 0 12px; font-size: 22px; }
 #login button { width: 100%; margin-top: 8px; }
+#login details { margin-top: 16px; color: var(--muted); }
 
 #app { display: flex; flex-direction: column; height: 100dvh; }
 header { display: flex; flex-wrap: wrap; gap: 4px 20px; align-items: center; padding: 8px 16px; background: #fff; border-bottom: 1px solid var(--line); }

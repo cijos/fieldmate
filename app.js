@@ -59,7 +59,7 @@ $('#login').onsubmit = act(async () => {
 });
 $('#logout').onclick = act(async () => { await api('logout', {}); showLogin(); });
 
-const loaders = { map: () => { map?.invalidateSize(); }, history: loadHistory, customers: () => loadCustomers(), attendance: loadAttendance, staff: loadStaff, settings: loadStaff };
+const loaders = { map: () => { map?.invalidateSize(); }, history: loadHistory, customers: () => loadCustomers(), attendance: loadAttendance, staff: loadStaff, settings: loadStaff, about: () => {} };
 function show(name) {
   tab = name;
   for (const b of document.querySelectorAll('nav button')) b.classList.toggle('on', b.dataset.tab === name);
