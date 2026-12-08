@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://raspberrypi.tail45ab80.ts.net; img-src 'self' data: https://tile.openstreetmap.org; style-src 'self' 'unsafe-inline'; base-uri 'none'; form-action 'self'">
+<title>FieldMate</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="leaflet/leaflet.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<form id="login" hidden>
+  <h1>FieldMate</h1>
+  <label>User <input name="user" value="admin" autocomplete="username" required></label>
+  <label>Password <input name="password" type="password" autocomplete="current-password" required></label>
+  <button class="primary">Log in</button>
+</form>
+
+<div id="app" hidden>
+  <header>
+    <strong>FieldMate</strong>
+    <nav>
+      <button data-tab="map">Live map</button>
+      <button data-tab="history">History</button>
+      <button data-tab="attendance">Attendance</button>
+      <button data-tab="customers">Customers</button>
+      <button data-tab="staff">Staff <span id="pending" class="badge" hidden></span></button>
+      <button data-tab="settings">Settings</button>
+    </nav>
+  </header>
+
+  <main id="tab-map" class="split">
+    <div id="map"></div>
+    <aside>
+      <p id="summary" class="muted"></p>
+      <div id="people"></div>
+    </aside>
+  </main>
+
+  <main id="tab-history" class="split" hidden>
+    <div id="hmap"></div>
+    <aside>
+      <div id="hpick">
+        <select id="hwho" aria-label="Employee"></select>
+        <select id="hday" aria-label="Day"></select>
+        <button id="hreload">Refresh</button>
+      </div>
+      <div id="hscrub" hidden><input id="htime" type="range" step="1" aria-label="Time of day"><output id="hat"></output></div>
+      <p id="hsum" class="muted"></p>
+      <ol id="hlist"></ol>
+    </aside>
+  </main>
+
+  <main id="tab-attendance" hidden>
+    <div class="bar">
+      <button id="by-day">Day</button><button id="by-month">Month</button>
+      <input id="day" type="date" aria-label="Day"><input id="month" type="month" aria-label="Month">
+      <button id="csv">Download month (CSV)</button>
+    </div>
+    <div class="scroll"><table id="att"></table></div>
+    <p id="legend" class="muted" hidden>P = present, F = field duty, A = away, N = no signal, H = holiday, O = day off. Hover for times. A dot marks a note.</p>
+  </main>
+
+  <main id="tab-customers" class="split" hidden>
+    <div class="mapbox"><div id="cmap"></div>
+      <div id="cpicking" hidden>Click the customer's place on the map <button id="cpickcancel">Cancel</button></div></div>
+    <aside>
+      <div id="ctools">
+        <input id="csearch" type="search" placeholder="Search name, phone or place" aria-label="Search customers">
+        <button id="cadd" class="primary">Add customer</button><button id="ccsv">Download (CSV)</button><button id="ctrash" hidden></button>
+      </div>
+      <p id="csum" class="muted"></p>
+      <div id="clist"></div>
+    </aside>
+  </main>
+
+  <main id="tab-staff" hidden>
+    <div class="bar"><button id="add" class="primary">Add employee</button>
+      <span class="muted">Phone app: <a href="app.apk" download="fieldmate.apk">download the APK</a></span></div>
+    <div id="requests"></div>
+    <div class="scroll"><table id="stafflist"></table></div>
+  </main>
+
+  <main id="tab-settings" hidden>
+    <section>
+      <h2>Holidays</h2>
+      <p class="muted">Sundays are always off. Phones are not tracked on holidays.</p>
+      <form id="holiday" class="bar"><input name="day" type="date" required aria-label="Date"><input name="note" placeholder="Name" maxlength="60"><button class="primary">Add</button></form>
+      <ul id="holidays"></ul>
+    </section>
+    <section>
+      <h2>Google Form on the phones</h2>
+      <p class="muted"><a id="formnow" target="_blank" rel="noreferrer"></a></p>
+      <form id="formcfg">
+        <label>New form: paste its pre-filled link, with X typed in the location question <input name="link" type="url" placeholder="Leave empty to keep the current form"></label>
+        <label>Location accuracy needed (metres) <input name="acc" type="number" min="5" max="1000" required></label>
+        <button class="primary">Save</button>
+      </form>
+    </section>
+    <section>
+      <h2>Admin password</h2>
+      <form id="password">
+        <input type="text" value="admin" autocomplete="username" hidden>
+        <label>Current password <input name="old" type="password" autocomplete="current-password" required></label>
+        <label>New password <input name="new" type="password" minlength="8" autocomplete="new-password" required></label>
+        <button class="primary">Change password</button>
+      </form>
+    </section>
+    <section><button id="logout">Log out</button></section>
+  </main>
+</div>
+
+<dialog id="edit">
+  <form method="dialog">
+    <h2></h2>
+    <label>Employee ID (used to log in) <input name="emp_id" maxlength="30" required></label>
+    <label>Name <input name="name" maxlength="60" required></label>
+    <label>Type <select name="kind"><option value="field">Field staff</option><option value="office">Office staff</option></select></label>
+    <label class="check"><input type="checkbox" name="active"> Active</label>
+    <div class="bar"><button type="button" id="cancel">Cancel</button><button class="primary">Save</button></div>
+  </form>
+</dialog>
+<dialog id="cedit">
+  <form method="dialog">
+    <h2></h2>
+    <label>Name <input name="name" maxlength="80" required></label>
+    <label>Place <input name="place" maxlength="80"></label>
+    <label>Phone <input name="phone" maxlength="80"></label>
+    <div class="two"><label>Capacity (kW) <input name="kw" type="number" min="0" max="100000" step="any"></label>
+    <label>Serial no. <input name="serial" maxlength="20"></label></div>
+    <label>Location: coordinates, Plus Code or Google Maps link <input name="geo" maxlength="600"></label>
+    <button type="button" id="cpickbtn">Pick on map</button>
+    <p id="cerr" class="bad" role="alert"></p>
+    <details hidden><summary>Changes</summary><ul id="cchanges"></ul></details>
+    <div class="bar"><button type="button" id="cdel" class="danger">Delete</button><span class="grow"></span><button type="button" id="ccancel">Cancel</button><button id="csave" class="primary">Save</button></div>
+  </form>
+</dialog>
+<div id="toast" role="status"></div>
+<script src="leaflet/leaflet.js"></script>
+<script src="app.js"></script>
+<script src="customers.js"></script>
+<script src="start.js"></script>
+</body>
+</html>
