@@ -361,8 +361,10 @@ $('#day').onchange = $('#month').onchange = act(loadAttendance);
 
 function punch(x) {
   if (!x) return '-';
-  const where = x.office === null ? '' : x.office ? ', office' : ', away';
-  return `${clock(x.ts)} (${x.how}${where})`;
+  // since 1.7 every check-in is tapped: say only who else made it (office; "auto" on older days) and where
+  const where = x.place || (x.office === null ? '' : x.office ? 'office' : 'away');
+  const extra = [x.how === 'manual' ? '' : x.how === 'office' ? 'by office' : x.how, where].filter(Boolean).join(', ');
+  return clock(x.ts) + (extra ? ` (${extra})` : '');
 }
 async function loadAttendance() {
   $('#day').value ||= today();
@@ -398,7 +400,7 @@ async function loadAttendance() {
     t.className = '';
     t.replaceChildren(row('th', 'ID', 'Name', 'Type', 'Status', 'In', 'Out', 'Notes', ...(isAdmin() && !r.off ? [''] : [])), ...r.rows.map(p => {
       const a = p.days[d];
-      const changed = a.flags.some(f => / by office/.test(f)) || a.out?.how === 'office';
+      const changed = a.flags.some(f => / by office|said on the phone/.test(f)) || a.out?.how === 'office';
       return row('td', p.emp_id, p.name, p.kind === 'field' ? 'Field' : 'Office',
         el('td', { className: CLS[a.status] || 's-off', textContent: a.status }), punch(a.in), punch(a.out),
         el('td', { className: 'notes warn', textContent: a.flags.join(', ') }),
