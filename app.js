@@ -93,7 +93,7 @@ function stack() {
 }
 function state(s, now) {
   if (!s.loc) return ['stale', s.phone ? 'No location yet' : 'No phone'];
-  if (s.att.status === 'Leave') return ['stale', 'On leave'];
+  if (/leave$/i.test(s.att.status)) return ['stale', 'On leave'];
   if (s.att.out && !s.fast) return ['stale', 'Checked out ' + clock(s.att.out.ts)];
   // office staff are located only around check-in and check-out: show where they were then
   if (s.kind === 'office' && !s.fast && !s.loc.unsure && s.loc.ts >= Date.parse(today() + 'T00:00:00+05:30') / 1000)
@@ -349,8 +349,11 @@ function moveDot() {
 $('#htime').oninput = () => { moveDot(); if (hdot) hmap.panInside(hdot.getLatLng(), { padding: [40, 40] }); };
 
 // ----------------------------------------------------------------- attendance
-const CLS = { 'Present': 's-present', 'Field duty': 's-field', 'Away': 's-away', 'No signal': 's-nosignal', 'Leave': 's-leave' };
-const SHORT = { 'Present': 'P', 'Field duty': 'F', 'Away': 'A', 'No signal': 'N', 'Leave': 'L', 'Holiday': 'H', 'Day off': 'O', 'Not started': '·', '-': '' };
+const CLS = { 'Present': 's-present', 'Field duty': 's-field', 'Half day': 's-half', 'Absent': 's-away', 'Planned leave': 's-leave', 'Unplanned leave': 's-leave',
+  'Away': 's-away', 'No signal': 's-nosignal', 'Leave': 's-leave' };
+const SHORT = { 'Present': 'P', 'Field duty': 'F', 'Half day': 'HD', 'Absent': 'AB', 'Planned leave': 'PL', 'Unplanned leave': 'UL',
+  'Holiday': 'H', 'Day off': 'O', 'Not started': '·', '-': '', 'Away': 'A', 'No signal': 'N', 'Leave': 'L' };
+const addDays = (d, n) => new Date(Date.parse(d + 'T12:00:00Z') + n * 864e5).toISOString().slice(0, 10);
 let mode = 'day';
 $('#by-day').onclick = () => { mode = 'day'; act(loadAttendance)(); };
 $('#by-month').onclick = () => { mode = 'month'; act(loadAttendance)(); };
@@ -364,7 +367,7 @@ function punch(x) {
 async function loadAttendance() {
   $('#day').value ||= today();
   $('#month').value ||= today().slice(0, 7);
-  $('#day').max = today();
+  $('#day').max = addDays(today(), 62);              // planned leave can be marked ahead
   const month = mode === 'month';
   $('#by-day').classList.toggle('on', !month);
   $('#by-month').classList.toggle('on', month);
@@ -384,7 +387,7 @@ async function loadAttendance() {
       let n = 0;
       const cells = r.days.map(d => {
         const a = p.days[d];
-        if (a.in) n++;
+        if (a.in) n += a.status === 'Half day' ? 0.5 : 1;
         return el('td', { className: CLS[a.status] || 's-off', textContent: SHORT[a.status] + (a.flags.length ? '•' : ''),
           title: [`${d}: ${a.status}`, a.in && 'In ' + punch(a.in), a.out && 'Out ' + punch(a.out), ...a.flags].filter(Boolean).join('\n') });
       });
@@ -395,7 +398,7 @@ async function loadAttendance() {
     t.className = '';
     t.replaceChildren(row('th', 'ID', 'Name', 'Type', 'Status', 'In', 'Out', 'Notes', ...(isAdmin() && !r.off ? [''] : [])), ...r.rows.map(p => {
       const a = p.days[d];
-      const changed = a.status === 'Leave' || a.out?.how === 'office';
+      const changed = a.flags.some(f => / by office/.test(f)) || a.out?.how === 'office';
       return row('td', p.emp_id, p.name, p.kind === 'field' ? 'Field' : 'Office',
         el('td', { className: CLS[a.status] || 's-off', textContent: a.status }), punch(a.in), punch(a.out),
         el('td', { className: 'notes warn', textContent: a.flags.join(', ') }),
@@ -410,7 +413,9 @@ function adjust(p, day, a, changed) {
   const f = $('#adj form');
   $('#adjwho').textContent = `${p.name}, ${fmt(Date.parse(day) / 1000, { weekday: 'short', day: 'numeric', month: 'short' })}` +
     (a.in ? `, checked in ${clock(a.in.ts)}` : ', not checked in');
-  f.kind.value = changed ? 'none' : a.in ? 'out' : 'leave';
+  const future = day > today();
+  for (const k of ['out', 'full', 'unplanned']) f.querySelector(`[value=${k}]`).parentNode.hidden = future;
+  f.kind.value = changed ? 'none' : future ? 'planned' : a.in ? 'out' : 'unplanned';
   f.time.value = day === today() ? clock(Date.now() / 1000) : '';
   f.note.value = '';
   $('#adjnone').hidden = !changed;
@@ -424,7 +429,8 @@ $('#adj form').onsubmit = async ev => {
   try {
     await api('adjust', { id: adjusting.p.id, day: adjusting.day, kind: f.kind.value, time: f.time.value, note: f.note.value });
     $('#adj').close();
-    toast(f.kind.value === 'none' ? 'Change undone.' : 'Saved. The phone stops sharing location for the rest of the day.');
+    toast({ none: 'Change undone.', out: 'Saved. The phone stops sharing location for the rest of the day.',
+      planned: 'Saved. The phone does not share location that day.', unplanned: 'Saved. The phone stops sharing location for the day.' }[f.kind.value] || 'Saved.');
     await loadAttendance();
   } catch (e) { $('#adjerr').textContent = e.message; }
 };
@@ -453,11 +459,30 @@ async function loadStaff() {
       el('td', {}, el('div', { className: 'bar', style: 'margin:0;flex-wrap:nowrap' }, el('button', { textContent: 'Edit', onclick: () => edit(s) }), phone && reset)));
   });
   $('#requests').replaceChildren(...reqs);
+  await loadLeaves();
   $('#stafflist').replaceChildren(el('tr', {}, ...['ID', 'Name', 'Type', 'Status', 'Phone', ''].map(x => el('th', { textContent: x }))), ...rows);
   if (!$('#formcfg').contains(document.activeElement)) showForm(r.form);
   $('#holidays').replaceChildren(...Object.entries(r.holidays).map(([day, note]) => el('li', {},
     el('span', { textContent: fmt(Date.parse(day) / 1000, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }) + (note ? ': ' + note : '') }),
     el('button', { textContent: 'Remove', onclick: act(async () => { await api('holiday', { day, remove: true }); await loadStaff(); }) }))));
+}
+
+// leave asked for from the phones
+async function loadLeaves() {
+  const r = await api('leaves');
+  const decide = (l, action) => act(async () => { await api('leave', { id: l.id, action }); await loadLeaves(); poll(); });
+  const day = d => fmt(Date.parse(d) / 1000, { weekday: 'short', day: 'numeric', month: 'short' });
+  const wait = r.leaves.filter(l => l.status === 'pending'), ok = r.leaves.filter(l => l.status === 'approved');
+  $('#leaves').replaceChildren(
+    ...(wait.length ? [el('h3', { textContent: 'Leave requests' })] : []),
+    ...wait.map(l => el('div', { className: 'request' },
+      el('span', { textContent: `${l.name} (${l.emp_id}): ${l.kind === 'half' ? 'half day' : 'full day'} on ${day(l.day)}${l.reason ? ' – ' + l.reason : ''}` }),
+      el('button', { className: 'primary', textContent: 'Approve', onclick: decide(l, 'approve') }),
+      el('button', { textContent: 'Reject', onclick: decide(l, 'reject') }))),
+    ...(ok.length ? [el('details', {}, el('summary', { textContent: `Approved leave to come (${ok.length})` }),
+      el('ul', { className: 'plain' }, ...ok.map(l => el('li', {},
+        el('span', { textContent: `${day(l.day)}: ${l.name}, ${l.kind === 'half' ? 'half day' : 'full day'}${l.reason ? ' – ' + l.reason : ''}` }),
+        el('button', { textContent: 'Cancel', onclick: decide(l, 'cancel') })))))] : []));
 }
 
 let editing;

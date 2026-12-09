@@ -18,7 +18,7 @@
   <label>Password <input name="password" type="password" autocomplete="current-password" required></label>
   <button class="primary">Log in</button>
   <details><summary>About and support</summary>
-    <p>Version <span class="ver">1.4.2</span><br>Developed by Merlion Softworks</p>
+    <p>Version <span class="ver">1.5.0</span><br>Developed by Merlion Softworks</p>
     <p>Support<br><a href="mailto:merlion.softworks@gmail.com">merlion.softworks@gmail.com</a><br><a href="tel:+918075557217">8075557217</a></p>
   </details>
 </form>
@@ -68,7 +68,7 @@
       <button id="csv">Download month (CSV)</button>
     </div>
     <div class="scroll"><table id="att"></table></div>
-    <p id="legend" class="muted" hidden>P = present, F = field duty, A = away, N = no signal, L = leave, H = holiday, O = day off. Hover for times. A dot marks a note.</p>
+    <p id="legend" class="muted" hidden>P = present, F = field duty, HD = half day, AB = absent, PL = planned leave, UL = unplanned leave, H = holiday, O = day off. Hover for times. A dot marks a note.</p>
   </main>
 
   <main id="tab-customers" class="split" hidden>
@@ -88,13 +88,14 @@
     <div class="bar"><button id="add" class="primary">Add employee</button>
       <span class="muted">Phone app: <a href="app.apk" download="fieldmate.apk">download the APK</a></span></div>
     <div id="requests"></div>
+    <div id="leaves"></div>
     <div class="scroll"><table id="stafflist"></table></div>
   </main>
 
   <main id="tab-about" hidden>
     <section>
       <h2>FieldMate</h2>
-      <p>Version <span class="ver">1.4.2</span><br>Developed by Merlion Softworks</p>
+      <p>Version <span class="ver">1.5.0</span><br>Developed by Merlion Softworks</p>
       <p>Support<br><a href="mailto:merlion.softworks@gmail.com">merlion.softworks@gmail.com</a><br><a href="tel:+918075557217">8075557217</a></p>
       <p><a href="app.apk" download="fieldmate.apk">Download the phone app</a></p>
     </section>
@@ -176,7 +177,10 @@
     <h2>Change attendance</h2>
     <p class="muted" id="adjwho"></p>
     <label class="check"><input type="radio" name="kind" value="out" checked> Checked out early at <input name="time" type="time"></label>
-    <label class="check"><input type="radio" name="kind" value="leave"> On leave (not planned)</label>
+    <label class="check"><input type="radio" name="kind" value="half"> Half day</label>
+    <label class="check"><input type="radio" name="kind" value="full"> Full day (not a half day)</label>
+    <label class="check"><input type="radio" name="kind" value="planned"> Planned leave (PL)</label>
+    <label class="check"><input type="radio" name="kind" value="unplanned"> Unplanned leave (UL)</label>
     <label class="check" id="adjnone"><input type="radio" name="kind" value="none"> Undo the office's change</label>
     <label>Note <input name="note" maxlength="60" placeholder="Optional, e.g. doctor"></label>
     <p id="adjerr" class="bad" role="alert"></p>

@@ -109,6 +109,8 @@ dialog::backdrop { background: #0006; }
 /* view-only accounts */
 body[data-role=viewer] .admin-only { display: none !important; }
 #aadd { margin-top: 12px; }
-.s-leave { color: #7a4fc2; font-weight: 600; }
+.s-leave { color: #7a4fc2; font-weight: 600; } .s-half { color: var(--away); font-weight: 600; }
+#leaves h3 { margin: 14px 0 6px; } #leaves details { margin: 10px 0; }
+ul.plain { list-style: none; padding: 0; } ul.plain li { display: flex; gap: 10px; align-items: center; padding: 4px 0; }
 #quiet { margin: 0; padding: 10px 14px 4px; }
 #alerts { margin: 4px 14px 10px; }
