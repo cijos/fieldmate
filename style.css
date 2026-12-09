@@ -73,7 +73,7 @@ aside { overflow: auto; background: #fff; border-left: 1px solid var(--line); }
 
 .pin { display: flex; flex-direction: column; align-items: center; transform: translate(-50%, -100%); width: max-content; }
 .pin b { background: currentColor; border-radius: 12px; padding: 2px 9px; box-shadow: 0 1px 4px #0006; font-size: 13px; }
-.pin b span { color: #fff; }
+.pin b span { color: #fff; display: inline-block; max-width: 170px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: bottom; }
 .pin i { width: 0; border: 6px solid transparent; border-top-color: currentColor; border-bottom: 0; }
 .pin i.line { border: 0; width: 2px; background: currentColor; }
 .pin.office { color: var(--ink); transform: translate(-50%, 4px); }

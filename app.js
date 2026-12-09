@@ -80,7 +80,7 @@ function pinIcon(cls, label, lift = 0) {
 function stack() {
   const placed = [];
   for (const p of pins.values()) {
-    const at = map.latLngToContainerPoint(p.getLatLng()), w = 12 + p.label.length * 4.5;
+    const at = map.latLngToContainerPoint(p.getLatLng()), w = 12 + Math.min(p.label.length, 24) * 4.5;
     let y = at.y;
     for (let hit; (hit = placed.find(q => Math.abs(q.x - at.x) < q.w + w && Math.abs(q.y - y) < 25));) y = hit.y - 26;
     placed.push({ x: at.x, y, w });
@@ -133,9 +133,9 @@ function draw(d) {
       const at = [s.loc.lat, s.loc.lon];
       seen.add(s.id); pts.push(at);
       let p = pins.get(s.id);
-      if (!p) { p = L.marker(at, { title: s.name, icon: pinIcon(cls, s.emp_id) }).addTo(map); pins.set(s.id, p); }
+      if (!p) { p = L.marker(at, { title: s.name, icon: pinIcon(cls, s.name) }).addTo(map); pins.set(s.id, p); }
       p.setLatLng(at);
-      p.cls = cls; p.label = s.emp_id;
+      p.cls = cls; p.label = s.name;
       const pop = el('div', {}, el('strong', { textContent: s.name }), el('div', { textContent: `${label}, ${far(s.loc.dist)} from office` }),
         el('div', { textContent: `${clock(s.loc.ts)}, accurate to ${Math.round(s.loc.acc)} m` }));
       p.getPopup() ? p.setPopupContent(pop) : p.bindPopup(pop);
