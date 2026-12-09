@@ -1,6 +1,6 @@
 'use strict';
 const $ = s => document.querySelector(s);
-const STALE = 180; // seconds without a location
+const STALE = 180, STALE_FIELD = 1200; // seconds without a location (field staff report every 15 min)
 
 /** Build an element. Text is always set as text, never as HTML. */
 function el(tag, props = {}, ...kids) {
@@ -93,7 +93,12 @@ function stack() {
 }
 function state(s, now) {
   if (!s.loc) return ['stale', s.phone ? 'No location yet' : 'No phone'];
-  if (now - s.loc.ts > STALE) return ['stale', 'Last seen ' + ago(now - s.loc.ts)];
+  if (s.att.status === 'Leave') return ['stale', 'On leave'];
+  if (s.att.out && !s.fast) return ['stale', 'Checked out ' + clock(s.att.out.ts)];
+  // office staff are located only around check-in and check-out: show where they were then
+  if (s.kind === 'office' && !s.fast && !s.loc.unsure && s.loc.ts >= Date.parse(today() + 'T00:00:00+05:30') / 1000)
+    return s.loc.office ? ['in', 'In office at ' + clock(s.loc.ts)] : ['away', 'Away at ' + clock(s.loc.ts)];
+  if (now - s.loc.ts > (s.kind === 'field' && !s.fast ? STALE_FIELD : STALE)) return ['stale', 'Last seen ' + ago(now - s.loc.ts)];
   if (s.loc.unsure) return ['stale', 'GPS unsure'];
   return s.loc.office ? ['in', 'In office'] : ['away', 'Away'];
 }
@@ -152,9 +157,28 @@ function draw(d) {
   const key = document.activeElement?.dataset?.key;
   $('#people').replaceChildren(...rows);
   if (key) document.querySelector(`[data-key="${CSS.escape(key)}"]`)?.focus();
+  quietAlerts(d.staff.filter(s => s.quiet));
   $('#summary').textContent = `${count.in} in office, ${count.away} away, ${count.stale} no signal` +
     (d.working ? '' : '. Outside work hours: showing last known places.');
 }
+
+// ------------------------------------------------- field staff without a location for an hour
+const quietText = q => `No location since ${clock(q.since)}${q.today ? '' : ' (none today)'}: ` +
+  (q.online ? 'phone online, location (GPS) probably off' : 'phone not reaching the server (no internet or switched off)');
+const told = new Set();
+function quietAlerts(list) {
+  $('#quiet').hidden = !list.length;
+  $('#quiet').textContent = list.length ? `${list.length} field staff without a location for an hour: ${list.map(s => s.name).join(', ')}` : '';
+  $('#alerts').hidden = !('Notification' in window) || Notification.permission !== 'default';
+  for (const s of list) {
+    const key = s.id + '-' + s.quiet.since;
+    if (told.has(key)) continue;
+    told.add(key);
+    if ('Notification' in window && Notification.permission === 'granted')
+      new Notification('FieldMate: ' + s.name, { body: quietText(s.quiet), tag: 'quiet-' + s.id });
+  }
+}
+$('#alerts').onclick = async () => { await Notification.requestPermission(); $('#alerts').hidden = Notification.permission !== 'default'; };
 
 function person(s, d, cls, label) {
   const a = s.att;
@@ -178,7 +202,7 @@ function person(s, d, cls, label) {
     const l = s.fast.left;
     bar.append(el('span', { textContent: l === null ? `Asking for every ${s.fast.secs} s…`
       : `Every ${s.fast.secs} s, ${Math.floor(l / 60)}:${String(l % 60).padStart(2, '0')} left` }), fast(0, 'Stop'));
-  } else if (isAdmin() && d.working && s.phone) bar.append(el('span', { className: 'muted', textContent: 'Refresh every' }), fast(5, '5 s'), fast(10, '10 s'));
+  } else if (isAdmin() && d.working && s.phone && s.kind === 'field' && !s.att.out) bar.append(el('span', { className: 'muted', textContent: 'Refresh every' }), fast(5, '5 s'), fast(10, '10 s'));
   const h = el('button', { textContent: 'History' });
   h.dataset.key = 'h' + s.id;
   h.onclick = () => { hist.id = s.id; hist.day = today(); show('history'); };
@@ -198,6 +222,7 @@ function person(s, d, cls, label) {
     el('div', { className: 'muted', textContent: bits.join(' · ') }),
     bits2.length > 0 && el('div', { className: 'muted', textContent: bits2.join(' · ') }),
     (s.loc?.mock || a.flags.length > 0) && el('div', { className: 'warn', textContent: a.flags.join(', ') || 'Fake GPS' }),
+    s.quiet && el('div', { className: 'bad', textContent: quietText(s.quiet) }),
     bar.childNodes.length > 0 && bar);
 }
 
@@ -324,8 +349,8 @@ function moveDot() {
 $('#htime').oninput = () => { moveDot(); if (hdot) hmap.panInside(hdot.getLatLng(), { padding: [40, 40] }); };
 
 // ----------------------------------------------------------------- attendance
-const CLS = { 'Present': 's-present', 'Field duty': 's-field', 'Away': 's-away', 'No signal': 's-nosignal' };
-const SHORT = { 'Present': 'P', 'Field duty': 'F', 'Away': 'A', 'No signal': 'N', 'Holiday': 'H', 'Day off': 'O', 'Not started': '·', '-': '' };
+const CLS = { 'Present': 's-present', 'Field duty': 's-field', 'Away': 's-away', 'No signal': 's-nosignal', 'Leave': 's-leave' };
+const SHORT = { 'Present': 'P', 'Field duty': 'F', 'Away': 'A', 'No signal': 'N', 'Leave': 'L', 'Holiday': 'H', 'Day off': 'O', 'Not started': '·', '-': '' };
 let mode = 'day';
 $('#by-day').onclick = () => { mode = 'day'; act(loadAttendance)(); };
 $('#by-month').onclick = () => { mode = 'month'; act(loadAttendance)(); };
@@ -368,14 +393,41 @@ async function loadAttendance() {
   } else {
     const d = $('#day').value, r = await api('day?d=' + d);
     t.className = '';
-    t.replaceChildren(row('th', 'ID', 'Name', 'Type', 'Status', 'In', 'Out', 'Notes'), ...r.rows.map(p => {
+    t.replaceChildren(row('th', 'ID', 'Name', 'Type', 'Status', 'In', 'Out', 'Notes', ...(isAdmin() && !r.off ? [''] : [])), ...r.rows.map(p => {
       const a = p.days[d];
+      const changed = a.status === 'Leave' || a.out?.how === 'office';
       return row('td', p.emp_id, p.name, p.kind === 'field' ? 'Field' : 'Office',
         el('td', { className: CLS[a.status] || 's-off', textContent: a.status }), punch(a.in), punch(a.out),
-        el('td', { className: 'notes warn', textContent: a.flags.join(', ') }));
+        el('td', { className: 'notes warn', textContent: a.flags.join(', ') }),
+        isAdmin() && !r.off && el('td', {}, el('button', { textContent: 'Change', onclick: () => adjust(p, d, a, changed) })));
     }));
   }
 }
+
+let adjusting;
+function adjust(p, day, a, changed) {
+  adjusting = { p, day };
+  const f = $('#adj form');
+  $('#adjwho').textContent = `${p.name}, ${fmt(Date.parse(day) / 1000, { weekday: 'short', day: 'numeric', month: 'short' })}` +
+    (a.in ? `, checked in ${clock(a.in.ts)}` : ', not checked in');
+  f.kind.value = changed ? 'none' : a.in ? 'out' : 'leave';
+  f.time.value = day === today() ? clock(Date.now() / 1000) : '';
+  f.note.value = '';
+  $('#adjnone').hidden = !changed;
+  $('#adjerr').textContent = '';
+  $('#adj').showModal();
+}
+$('#adjcancel').onclick = () => $('#adj').close();
+$('#adj form').onsubmit = async ev => {
+  ev.preventDefault();
+  const f = ev.target;
+  try {
+    await api('adjust', { id: adjusting.p.id, day: adjusting.day, kind: f.kind.value, time: f.time.value, note: f.note.value });
+    $('#adj').close();
+    toast(f.kind.value === 'none' ? 'Change undone.' : 'Saved. The phone stops sharing location for the rest of the day.');
+    await loadAttendance();
+  } catch (e) { $('#adjerr').textContent = e.message; }
+};
 
 // ------------------------------------------------------------ staff, settings
 async function loadStaff() {

@@ -109,3 +109,6 @@ dialog::backdrop { background: #0006; }
 /* view-only accounts */
 body[data-role=viewer] .admin-only { display: none !important; }
 #aadd { margin-top: 12px; }
+.s-leave { color: #7a4fc2; font-weight: 600; }
+#quiet { margin: 0; padding: 10px 14px 4px; }
+#alerts { margin: 4px 14px 10px; }

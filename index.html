@@ -18,7 +18,7 @@
   <label>Password <input name="password" type="password" autocomplete="current-password" required></label>
   <button class="primary">Log in</button>
   <details><summary>About and support</summary>
-    <p>Version <span class="ver">1.3.0</span><br>Developed by Merlion Softworks</p>
+    <p>Version <span class="ver">1.4.0</span><br>Developed by Merlion Softworks</p>
     <p>Support<br><a href="mailto:merlion.softworks@gmail.com">merlion.softworks@gmail.com</a><br><a href="tel:+918075557217">8075557217</a></p>
   </details>
 </form>
@@ -41,6 +41,8 @@
     <div id="map"></div>
     <aside>
       <p id="summary" class="muted"></p>
+      <p id="quiet" class="warn" hidden></p>
+      <button id="alerts" hidden>Turn on pop-up alerts</button>
       <div id="people"></div>
     </aside>
   </main>
@@ -66,7 +68,7 @@
       <button id="csv">Download month (CSV)</button>
     </div>
     <div class="scroll"><table id="att"></table></div>
-    <p id="legend" class="muted" hidden>P = present, F = field duty, A = away, N = no signal, H = holiday, O = day off. Hover for times. A dot marks a note.</p>
+    <p id="legend" class="muted" hidden>P = present, F = field duty, A = away, N = no signal, L = leave, H = holiday, O = day off. Hover for times. A dot marks a note.</p>
   </main>
 
   <main id="tab-customers" class="split" hidden>
@@ -92,7 +94,7 @@
   <main id="tab-about" hidden>
     <section>
       <h2>FieldMate</h2>
-      <p>Version <span class="ver">1.3.0</span><br>Developed by Merlion Softworks</p>
+      <p>Version <span class="ver">1.4.0</span><br>Developed by Merlion Softworks</p>
       <p>Support<br><a href="mailto:merlion.softworks@gmail.com">merlion.softworks@gmail.com</a><br><a href="tel:+918075557217">8075557217</a></p>
       <p><a href="app.apk" download="fieldmate.apk">Download the phone app</a></p>
     </section>
@@ -167,6 +169,18 @@
     <label>Password <input name="password" type="password" minlength="8" autocomplete="new-password"></label>
     <p id="aerr" class="bad" role="alert"></p>
     <div class="bar"><button type="button" id="adel" class="danger">Delete</button><span class="grow"></span><button type="button" id="acancel">Cancel</button><button class="primary">Save</button></div>
+  </form>
+</dialog>
+<dialog id="adj">
+  <form method="dialog">
+    <h2>Change attendance</h2>
+    <p class="muted" id="adjwho"></p>
+    <label class="check"><input type="radio" name="kind" value="out" checked> Checked out early at <input name="time" type="time"></label>
+    <label class="check"><input type="radio" name="kind" value="leave"> On leave (not planned)</label>
+    <label class="check" id="adjnone"><input type="radio" name="kind" value="none"> Undo the office's change</label>
+    <label>Note <input name="note" maxlength="60" placeholder="Optional, e.g. doctor"></label>
+    <p id="adjerr" class="bad" role="alert"></p>
+    <div class="bar"><span class="grow"></span><button type="button" id="adjcancel">Cancel</button><button class="primary">Save</button></div>
   </form>
 </dialog>
 <div id="toast" role="status"></div>
