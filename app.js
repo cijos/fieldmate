@@ -42,7 +42,8 @@ async function api(path, body, raw) {
 const act = fn => async ev => { ev?.preventDefault?.(); try { await fn(ev); } catch (e) { toast(e.message); } };
 
 // ---------------------------------------------------------------- login, tabs
-let tab = 'map', timer;
+let tab = 'map', timer, role = 'admin';
+const isAdmin = () => role === 'admin';
 function showLogin() {
   localStorage.removeItem(KEY);
   clearCustomers();
@@ -54,13 +55,15 @@ $('#login').onsubmit = act(async () => {
   const f = $('#login');
   const r = await api('login', { user: f.user.value.trim(), password: f.password.value });
   localStorage.setItem(KEY, r.token);
+  tab = 'map';
   f.password.value = '';
   start();
 });
 $('#logout').onclick = act(async () => { await api('logout', {}); showLogin(); });
 
-const loaders = { map: () => { map?.invalidateSize(); }, history: loadHistory, customers: () => loadCustomers(), attendance: loadAttendance, staff: loadStaff, settings: loadStaff, about: () => {} };
+const loaders = { map: () => { map?.invalidateSize(); }, history: loadHistory, customers: () => loadCustomers(), attendance: loadAttendance, staff: loadStaff, settings: () => isAdmin() ? Promise.all([loadStaff(), loadAccounts()]) : null, about: () => {} };
 function show(name) {
+  if (!isAdmin() && document.querySelector(`nav [data-tab="${name}"]`)?.classList.contains('admin-only')) name = 'map';
   tab = name;
   for (const b of document.querySelectorAll('nav button')) b.classList.toggle('on', b.dataset.tab === name);
   for (const m of document.querySelectorAll('main')) m.hidden = m.id !== 'tab-' + name;
@@ -175,12 +178,12 @@ function person(s, d, cls, label) {
     const l = s.fast.left;
     bar.append(el('span', { textContent: l === null ? `Asking for every ${s.fast.secs} s…`
       : `Every ${s.fast.secs} s, ${Math.floor(l / 60)}:${String(l % 60).padStart(2, '0')} left` }), fast(0, 'Stop'));
-  } else if (d.working && s.phone) bar.append(el('span', { className: 'muted', textContent: 'Refresh every' }), fast(5, '5 s'), fast(10, '10 s'));
+  } else if (isAdmin() && d.working && s.phone) bar.append(el('span', { className: 'muted', textContent: 'Refresh every' }), fast(5, '5 s'), fast(10, '10 s'));
   const h = el('button', { textContent: 'History' });
   h.dataset.key = 'h' + s.id;
   h.onclick = () => { hist.id = s.id; hist.day = today(); show('history'); };
-  bar.append(h);
-  if (s.phone) {
+  if (isAdmin()) bar.append(h);
+  if (isAdmin() && s.phone) {
     if (s.locate?.waiting) bar.append(el('span', { textContent: d.working ? 'Checking location…' : 'Checking location, can take 5 minutes…' }));
     else {
       const b = el('button', { textContent: 'Check location now' });
@@ -439,8 +442,59 @@ $('#password').onsubmit = act(async () => {
   showLogin();
 });
 
+// ------------------------------------------------------------- dashboard accounts
+let editAcc;
+async function loadAccounts() {
+  const r = await api('accounts');
+  $('#accounts').replaceChildren(el('tr', {}, ...['User name', 'Access', 'Added', ''].map(x => el('th', { textContent: x }))),
+    ...r.accounts.map(a => el('tr', {}, el('td', { textContent: a.name }), el('td', { textContent: a.role === 'admin' ? 'Admin' : 'View only' }),
+      el('td', { textContent: fmt(a.created, { day: 'numeric', month: 'short', year: 'numeric' }) }),
+      el('td', {}, el('button', { textContent: 'Edit', onclick: () => editAccount(a) })))));
+  if (!r.accounts.length) $('#accounts').append(el('tr', {}, el('td', { colSpan: 4, className: 'muted', textContent: 'No extra accounts yet.' })));
+}
+function editAccount(a) {
+  editAcc = a;
+  const f = $('#aedit form');
+  $('#aedit h2').textContent = a ? 'Edit account' : 'Add account';
+  f.elements.name.value = a?.name ?? '';
+  f.role.value = a?.role ?? 'viewer';
+  f.password.value = '';
+  f.password.required = !a;
+  f.password.placeholder = a ? 'Leave empty to keep it' : '';
+  $('#aerr').textContent = '';
+  $('#adel').hidden = !a;
+  $('#adel').textContent = 'Delete';
+  $('#aedit').showModal();
+}
+$('#aadd').onclick = () => editAccount(null);
+$('#acancel').onclick = () => $('#aedit').close();
+$('#aedit form').onsubmit = async ev => {
+  ev.preventDefault();
+  const f = ev.target;
+  try {
+    await api('account', { ...(editAcc && { id: editAcc.id }), name: f.elements.name.value.trim(), role: f.role.value, password: f.password.value });
+    $('#aedit').close();
+    toast(editAcc && f.password.value ? 'Saved. That account must log in again.' : 'Saved.');
+    await loadAccounts();
+  } catch (e) { $('#aerr').textContent = e.message; }
+};
+$('#adel').onclick = async () => {
+  if ($('#adel').textContent === 'Delete') { $('#adel').textContent = 'Really delete?'; return; }
+  try {
+    await api('account/delete', { id: editAcc.id });
+    $('#aedit').close();
+    toast(editAcc.name + ' deleted and logged out.');
+    await loadAccounts();
+  } catch (e) { $('#aerr').textContent = e.message; }
+};
+
 async function start() {
-  try { await api('staff'); } catch (e) { if ($('#login').hidden) { toast(e.message); setTimeout(start, 5000); } return; }
+  let me;
+  try { me = await api('me'); } catch (e) { if ($('#login').hidden) { toast(e.message); setTimeout(start, 5000); } return; }
+  role = me.role;
+  document.body.dataset.role = role;
+  $('#whoami').textContent = `Logged in as ${me.name}${isAdmin() ? '' : ' (view only)'}.`;
+  $('#pwuser').value = me.name;
   $('#login').hidden = true;
   $('#app').hidden = false;
   show(tab);

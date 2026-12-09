@@ -28,10 +28,10 @@
     <strong>FieldMate</strong>
     <nav>
       <button data-tab="map">Live map</button>
-      <button data-tab="history">History</button>
+      <button data-tab="history" class="admin-only">History</button>
       <button data-tab="attendance">Attendance</button>
       <button data-tab="customers">Customers</button>
-      <button data-tab="staff">Staff <span id="pending" class="badge" hidden></span></button>
+      <button data-tab="staff" class="admin-only">Staff <span id="pending" class="badge" hidden></span></button>
       <button data-tab="settings">Settings</button>
       <button data-tab="about">About</button>
     </nav>
@@ -75,7 +75,7 @@
     <aside>
       <div id="ctools">
         <input id="csearch" type="search" placeholder="Search name, phone or place" aria-label="Search customers">
-        <button id="cadd" class="primary">Add customer</button><button id="ccsv">Download (CSV)</button><button id="ctrash" hidden></button>
+        <button id="cadd" class="primary admin-only">Add customer</button><button id="ccsv" class="admin-only">Download (CSV)</button><button id="ctrash" class="admin-only" hidden></button>
       </div>
       <p id="csum" class="muted"></p>
       <div id="clist"></div>
@@ -99,13 +99,13 @@
   </main>
 
   <main id="tab-settings" hidden>
-    <section>
+    <section class="admin-only">
       <h2>Holidays</h2>
       <p class="muted">Sundays are always off. Phones are not tracked on holidays.</p>
       <form id="holiday" class="bar"><input name="day" type="date" required aria-label="Date"><input name="note" placeholder="Name" maxlength="60"><button class="primary">Add</button></form>
       <ul id="holidays"></ul>
     </section>
-    <section>
+    <section class="admin-only">
       <h2>Google Form on the phones</h2>
       <p class="muted"><a id="formnow" target="_blank" rel="noreferrer"></a></p>
       <form id="formcfg">
@@ -114,10 +114,17 @@
         <button class="primary">Save</button>
       </form>
     </section>
+    <section class="admin-only">
+      <h2>Dashboard accounts</h2>
+      <p class="muted">You log in as <b>admin</b>. Extra accounts can be <b>View only</b> (live map, attendance and customer search, no changes) or <b>Admin</b> (everything).</p>
+      <div class="scroll"><table id="accounts"></table></div>
+      <button id="aadd" class="primary">Add account</button>
+    </section>
     <section>
-      <h2>Admin password</h2>
+      <h2>Your password</h2>
+      <p class="muted" id="whoami"></p>
       <form id="password">
-        <input type="text" value="admin" autocomplete="username" hidden>
+        <input type="text" id="pwuser" value="admin" autocomplete="username" hidden>
         <label>Current password <input name="old" type="password" autocomplete="current-password" required></label>
         <label>New password <input name="new" type="password" minlength="8" autocomplete="new-password" required></label>
         <button class="primary">Change password</button>
@@ -150,6 +157,16 @@
     <p id="cerr" class="bad" role="alert"></p>
     <details hidden><summary>Changes</summary><ul id="cchanges"></ul></details>
     <div class="bar"><button type="button" id="cdel" class="danger">Delete</button><span class="grow"></span><button type="button" id="ccancel">Cancel</button><button id="csave" class="primary">Save</button></div>
+  </form>
+</dialog>
+<dialog id="aedit">
+  <form method="dialog">
+    <h2></h2>
+    <label>User name <input name="name" maxlength="30" pattern="[A-Za-z0-9._\-]{3,30}" title="3-30 letters, digits, dot, dash or underscore" autocomplete="off" required></label>
+    <label>Access <select name="role"><option value="viewer">View only</option><option value="admin">Admin</option></select></label>
+    <label>Password <input name="password" type="password" minlength="8" autocomplete="new-password"></label>
+    <p id="aerr" class="bad" role="alert"></p>
+    <div class="bar"><button type="button" id="adel" class="danger">Delete</button><span class="grow"></span><button type="button" id="acancel">Cancel</button><button class="primary">Save</button></div>
   </form>
 </dialog>
 <div id="toast" role="status"></div>

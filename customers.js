@@ -74,7 +74,7 @@ function card(c, inList) {
   const bar = el('div', { className: 'bar' });
   if (cust.trash) bar.append(el('button', { textContent: 'Restore', onclick: act(async () => { await api('customer/restore', { id: c.id }); await loadCustomers(); toast(c.name + ' restored'); }) }));
   else {
-    bar.append(el('button', { textContent: 'Edit', onclick: () => editCustomer(c) }));
+    if (isAdmin()) bar.append(el('button', { textContent: 'Edit', onclick: () => editCustomer(c) }));
     for (const n of phones(c.phone)) bar.append(el('a', { className: 'button', href: 'tel:' + n, textContent: 'Call ' + n }));
     if (c.lat !== null) bar.append(el('a', { className: 'button', target: '_blank', rel: 'noreferrer', textContent: 'Navigate',
       href: `https://www.google.com/maps/dir/?api=1&destination=${c.lat},${c.lon}` }));
@@ -153,6 +153,7 @@ function clearCustomers() {
   cust.seq++;
   cust.list = cust.deleted = [];
   cust.editing = null;
+  cust.trash = false;
   if ($('#cedit').open) $('#cedit').close();
   if (cmap) { endPick(); drawCustomers(); }
 }
