@@ -10,9 +10,11 @@
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="leaflet/leaflet.css">
 <link rel="stylesheet" href="style.css">
+<script src="theme.js"></script>
 </head>
 <body>
 <form id="login" hidden>
+  <button type="button" class="theme"></button>
   <h1>FieldMate</h1>
   <label>User <input name="user" value="admin" autocomplete="username" required></label>
   <label>Password <input name="password" type="password" autocomplete="current-password" required></label>
@@ -35,6 +37,7 @@
       <button data-tab="settings">Settings</button>
       <button data-tab="about">About</button>
     </nav>
+    <button type="button" class="theme"></button>
   </header>
 
   <main id="tab-map" class="split">
