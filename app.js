@@ -359,12 +359,42 @@ $('#by-day').onclick = () => { mode = 'day'; act(loadAttendance)(); };
 $('#by-month').onclick = () => { mode = 'month'; act(loadAttendance)(); };
 $('#day').onchange = $('#month').onchange = act(loadAttendance);
 
-function punch(x) {
+// A check-in or check-out: time, then where. At the office just "Office"; elsewhere the place name, linked to the map.
+const atOffice = x => x.place === 'Office' || (x.office === true && x.place !== 'WFH');
+function where(x) {
+  if (x.how === 'office') return 'by office';
+  if (atOffice(x)) return 'Office';
+  if (x.lat === undefined) return x.office === null ? 'no location' : x.place === 'WFH' ? 'WFH' : 'away';   // older days: no position kept
+  return (x.name || 'away') + (x.place === 'WFH' ? ' (WFH)' : '');
+}
+function punch(x) {                         // as text (month grid hover)
   if (!x) return '-';
-  // since 1.7 every check-in is tapped: say only who else made it (office; "auto" on older days) and where
-  const where = x.place || (x.office === null ? '' : x.office ? 'office' : 'away');
-  const extra = [x.how === 'manual' ? '' : x.how === 'office' ? 'by office' : x.how, where].filter(Boolean).join(', ');
-  return clock(x.ts) + (extra ? ` (${extra})` : '');
+  return `${clock(x.ts)} · ${where(x)}` + (x.how === 'auto' ? ' (automatic)' : '');
+}
+function punchCell(x, unnamed) {            // as a table cell (day view)
+  if (!x) return el('td', { textContent: '-' });
+  const td = el('td', {}, clock(x.ts) + ' · ');
+  if (x.lat === undefined || atOffice(x) || x.how === 'office') {
+    td.append(where(x) + (x.how === 'auto' ? ' (automatic)' : ''));
+    return td;
+  }
+  const a = el('a', { href: `https://www.google.com/maps?q=${x.lat},${x.lon}`, target: '_blank', rel: 'noreferrer',
+    textContent: x.name || 'Map', title: `${x.lat}, ${x.lon}` });
+  td.append(a);
+  if (x.place === 'WFH') td.append(' ', el('span', { className: 'muted', textContent: '(WFH)' }));
+  if (!x.name) unnamed.push({ x, a });
+  return td;
+}
+let attSeq = 0;
+/** Place names not saved yet: one at a time (OpenStreetMap allows one lookup a second). */
+async function namePunches(list, seq) {
+  for (const { x, a } of list) {
+    if (seq !== attSeq || tab !== 'attendance') return;
+    try {
+      const { name } = await api('place', { lat: x.lat, lon: x.lon });
+      if (name) a.textContent = x.name = name;
+    } catch { return; }
+  }
 }
 async function loadAttendance() {
   $('#day').value ||= today();
@@ -381,7 +411,7 @@ async function loadAttendance() {
     el('a', { href: url, download: `attendance-${m}.csv` }).click();
     setTimeout(() => URL.revokeObjectURL(url), 10000);
   });
-  const row = (tag, ...c) => el('tr', {}, ...c.map(x => x instanceof Node ? x : el(tag, { textContent: x })));
+  const row = (tag, ...c) => el('tr', {}, ...c.filter(x => x !== false).map(x => x instanceof Node ? x : el(tag, { textContent: x })));
   if (month) {
     const r = await api('month?m=' + m);
     t.className = 'grid';
@@ -396,16 +426,17 @@ async function loadAttendance() {
       return row('td', `${p.name} (${p.emp_id})`, ...cells, n);
     }));
   } else {
-    const d = $('#day').value, r = await api('day?d=' + d);
+    const d = $('#day').value, r = await api('day?d=' + d), seq = ++attSeq, unnamed = [];
     t.className = '';
     t.replaceChildren(row('th', 'ID', 'Name', 'Type', 'Status', 'In', 'Out', 'Notes', ...(isAdmin() && !r.off ? [''] : [])), ...r.rows.map(p => {
       const a = p.days[d];
       const changed = a.flags.some(f => / by office|said on the phone/.test(f)) || a.out?.how === 'office';
       return row('td', p.emp_id, p.name, p.kind === 'field' ? 'Field' : 'Office',
-        el('td', { className: CLS[a.status] || 's-off', textContent: a.status }), punch(a.in), punch(a.out),
+        el('td', { className: CLS[a.status] || 's-off', textContent: a.status }), punchCell(a.in, unnamed), punchCell(a.out, unnamed),
         el('td', { className: 'notes warn', textContent: a.flags.join(', ') }),
         isAdmin() && !r.off && el('td', {}, el('button', { textContent: 'Change', onclick: () => adjust(p, d, a, changed) })));
     }));
+    namePunches(unnamed, seq);
   }
 }
 
