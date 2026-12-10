@@ -442,6 +442,18 @@ async function loadStaff() {
   const r = await api('staff');
   const device = (d, action) => act(async () => { await api('device', { id: d.id, action }); await loadStaff(); poll(); });
   const reqs = [];
+  // "1.7.2 · Android 14"; an older app than the one offered is marked
+  const older = (a, b) => (a || '').split('.').map(Number).some((x, i, l) => {
+    const y = (b || '').split('.').map(Number);
+    return l.slice(0, i).every((v, j) => v === y[j]) && x < (y[i] ?? 0);
+  });
+  const ver = d => {
+    if (!d) return el('td', { textContent: '-' });
+    if (!d.app) return el('td', { className: 'muted', textContent: 'Before 1.7.2', title: 'Phones say their version from app 1.7.2 on' });
+    const old = r.latest && older(d.app, r.latest);
+    return el('td', { className: old ? 'warn' : '', textContent: `${d.app} · Android ${d.os}`,
+      title: old ? `Update ${r.latest} is waiting on this phone` : '' });
+  };
   const rows = r.staff.map(s => {
     for (const d of s.devices.filter(d => d.status === 'pending')) {
       reqs.push(el('div', { className: 'request' }, el('span', { className: 'code', textContent: d.code }),
@@ -457,12 +469,12 @@ async function loadStaff() {
     };
     return el('tr', { className: s.active ? '' : 'inactive' },
       ...[s.emp_id, s.name, s.kind === 'field' ? 'Field' : 'Office', s.active ? 'Active' : 'Inactive',
-        phone ? phone.model || 'Phone' : 'Not logged in'].map(x => el('td', { textContent: x })),
+        phone ? phone.model || 'Phone' : 'Not logged in'].map(x => el('td', { textContent: x })), ver(phone),
       el('td', {}, el('div', { className: 'bar', style: 'margin:0;flex-wrap:nowrap' }, el('button', { textContent: 'Edit', onclick: () => edit(s) }), phone && reset)));
   });
   $('#requests').replaceChildren(...reqs);
   await loadLeaves();
-  $('#stafflist').replaceChildren(el('tr', {}, ...['ID', 'Name', 'Type', 'Status', 'Phone', ''].map(x => el('th', { textContent: x }))), ...rows);
+  $('#stafflist').replaceChildren(el('tr', {}, ...['ID', 'Name', 'Type', 'Status', 'Phone', 'App · Android', ''].map(x => el('th', { textContent: x }))), ...rows);
   if (!$('#formcfg').contains(document.activeElement)) showForm(r.form);
   $('#holidays').replaceChildren(...Object.entries(r.holidays).map(([day, note]) => el('li', {},
     el('span', { textContent: fmt(Date.parse(day) / 1000, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }) + (note ? ': ' + note : '') }),
