@@ -478,6 +478,11 @@ async function loadStaff() {
     const y = (b || '').split('.').map(Number);
     return l.slice(0, i).every((v, j) => v === y[j]) && x < (y[i] ?? 0);
   });
+  // the version phones should be on, and how many approved phones are behind it
+  const phones = r.staff.flatMap(p => p.devices).filter(d => d.status === 'approved');
+  const behind = r.latest ? phones.filter(d => !d.app || older(d.app, r.latest)).length : 0;
+  $('#latest').replaceChildren(...(r.latest ? ['Latest version: ', el('strong', { textContent: r.latest }),
+    behind ? el('span', { className: 'warn', textContent: ` · ${behind} phone${behind > 1 ? 's' : ''} not updated yet` }) : ' · all phones up to date'] : []));
   const ver = d => {
     if (!d) return el('td', { textContent: '-' });
     if (!d.app) return el('td', { className: 'muted', textContent: 'Before 1.7.2', title: 'Phones say their version from app 1.7.2 on' });
