@@ -35,6 +35,7 @@
       <button data-tab="customers">Customers</button>
       <button data-tab="staff" class="admin-only">Staff <span id="pending" class="badge" hidden></span></button>
       <button data-tab="settings">Settings</button>
+      <button data-tab="faq" class="admin-only">FAQ</button>
       <button data-tab="about">About</button>
     </nav>
     <button type="button" class="theme"></button>
@@ -106,6 +107,15 @@
     <section>
       <h2>What's new</h2>
       <div id="changes"></div>
+    </section>
+  </main>
+
+  <main id="tab-faq" hidden>
+    <section>
+      <h2>Questions and answers</h2>
+      <input id="faqq" type="search" placeholder="Search, e.g. half day" aria-label="Search the questions">
+      <div id="faq"></div>
+      <p class="muted">Still stuck? Email <a href="mailto:merlion.softworks@gmail.com">merlion.softworks@gmail.com</a> or call <a href="tel:+918075557217">8075557217</a>.</p>
     </section>
   </main>
 
@@ -198,6 +208,7 @@
 <div id="toast" role="status"></div>
 <script src="leaflet/leaflet.js"></script>
 <script src="changes.js"></script>
+<script src="faq.js"></script>
 <script src="app.js"></script>
 <script src="customers.js"></script>
 <script src="start.js"></script>

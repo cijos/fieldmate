@@ -61,7 +61,7 @@ $('#login').onsubmit = act(async () => {
 });
 $('#logout').onclick = act(async () => { await api('logout', {}); showLogin(); });
 
-const loaders = { map: () => { map?.invalidateSize(); }, history: loadHistory, customers: () => loadCustomers(), attendance: loadAttendance, staff: loadStaff, settings: () => isAdmin() ? Promise.all([loadStaff(), loadAccounts()]) : null, about: () => {} };
+const loaders = { map: () => { map?.invalidateSize(); }, history: loadHistory, customers: () => loadCustomers(), attendance: loadAttendance, staff: loadStaff, settings: () => isAdmin() ? Promise.all([loadStaff(), loadAccounts()]) : null, about: () => {}, faq: () => {} };
 function show(name) {
   if (!isAdmin() && document.querySelector(`nav [data-tab="${name}"]`)?.classList.contains('admin-only')) name = 'map';
   tab = name;
@@ -644,3 +644,18 @@ function renderChanges() {
     ...(older.length ? [el('details', {}, el('summary', { textContent: `Earlier versions (${older.length})` }), ...older.map(release))] : []));
 }
 renderChanges();
+
+/** FAQ (admins): topics of fold-out questions from faq.js; the search keeps matching ones, opened. **x** shows in bold. */
+function renderFaq(q = '') {
+  if (typeof FAQ === 'undefined') return;
+  const words = q.toLowerCase().split(/\s+/).filter(Boolean);
+  const rich = t => t.split('**').map((s, i) => i % 2 ? el('b', { textContent: s }) : s);
+  const topics = FAQ.map(({ topic, items }) => {
+    const hits = items.filter(([qq, a]) => words.every(w => (topic + ' ' + qq + ' ' + a).toLowerCase().includes(w)));
+    return hits.length ? [el('h3', { textContent: topic }), ...hits.map(([qq, a]) =>
+      el('details', { className: 'faq', open: words.length > 0 }, el('summary', { textContent: qq }), el('p', {}, ...rich(a))))] : [];
+  }).flat();
+  $('#faq').replaceChildren(...(topics.length ? topics : [el('p', { className: 'muted', textContent: 'No question matches. Try other words.' })]));
+}
+$('#faqq').oninput = e => renderFaq(e.target.value);
+renderFaq();

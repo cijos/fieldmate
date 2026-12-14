@@ -11,6 +11,7 @@ const CHANGES = [
   { v: 'Dashboard', date: '2026-12-14', items: [
     ['new', 'Staff page shows the latest app version and how many phones have not updated yet.'],
     ['new', 'About shows this list of changes.'],
+    ['new', 'FAQ screen for admins: common questions with a search box.'],
   ] },
   { v: '1.7.3', date: '2026-12-14', items: [
     ['new', 'Reminders beep like a barcode scanner: rising for check-in, falling for check-out, a low buzz for "On leave today?".'],
