@@ -628,3 +628,19 @@ async function start() {
   await poll();
 }
 setInterval(() => { if (!$('#app').hidden && tab === 'staff' && !$('#edit').open && !document.activeElement?.closest('table')) act(loadStaff)(); }, 10000);
+
+/** About → What's new: the releases in changes.js, newest first; the three newest open, the rest folded. */
+function renderChanges() {
+  if (typeof CHANGES === 'undefined') return;
+  const current = $('.ver')?.textContent.trim();
+  const label = { new: 'New', fix: 'Fix', changed: 'Changed' };
+  const when = d => new Date(d + 'T00:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+  const release = c => el('div', { className: 'release' },
+    el('h3', {}, c.v === 'Dashboard' ? 'Dashboard update' : 'Version ' + c.v, el('span', { className: 'muted', textContent: ' · ' + when(c.date) }),
+      c.v === current ? el('span', { className: 'tag current', textContent: 'Current' }) : null),
+    el('ul', {}, ...c.items.map(([k, t]) => el('li', {}, el('span', { className: 'tag ' + k, textContent: label[k] || k }), ' ' + t))));
+  const older = CHANGES.slice(3);
+  $('#changes').replaceChildren(...CHANGES.slice(0, 3).map(release),
+    ...(older.length ? [el('details', {}, el('summary', { textContent: `Earlier versions (${older.length})` }), ...older.map(release))] : []));
+}
+renderChanges();
