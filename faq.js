@@ -14,6 +14,8 @@ const FAQ = [
       'The employee answered "On leave today?" on their phone. The day shows as leave; if they check in later, the check-in wins.'],
     ['What do "Office", "WFH" and a place name next to a check-in mean?',
       '**Office** means they checked in at the office. **WFH** means an office employee checked in as working from home. Otherwise the place name is where the phone was; click it to see the exact spot on Google Maps.'],
+    ['Someone has to leave before 5 PM: how do they check out?',
+      'The phone opens **Check out** only from 5 PM. For an earlier departure, open **Attendance**, press **Change** on their row and choose "Checked out early at" with the time. For field staff this also stops tracking for the day.'],
     ['Does a check-in still count if the phone had no internet?',
       'Yes. The phone keeps check-ins and locations and sends them when it is back online; attendance uses the time they happened, not when they arrived.'],
   ] },

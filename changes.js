@@ -2,6 +2,9 @@
 // v: phone app version, or 'Dashboard' for dashboard-only updates (no app update needed).
 // items: [kind, text], kind = 'new' | 'fix' | 'changed'.
 const CHANGES = [
+  { v: '1.8.1', date: '2026-12-15', items: [
+    ['changed', 'Check out opens at 5 PM, instead of 1 hour after check-in. Staff who leave earlier: the office records it with Change on the Attendance page.'],
+  ] },
   { v: '1.8.0', date: '2026-12-14', items: [
     ['new', 'Field staff hear check-in and check-out reminders at 80% volume, whatever the phone volume (not on silent or Do Not Disturb).'],
     ['new', 'While travelling above 10 km/h, field staff locations are recorded every minute and sent every 3 minutes; every 15 minutes otherwise.'],
