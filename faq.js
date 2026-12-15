@@ -46,6 +46,8 @@ const FAQ = [
       'The phone has not sent a position for a while. Usual causes: location turned off, no mobile data, battery saver, or the app being stopped by the phone. Ask the employee to open FieldMate and check the items it lists under setup.'],
     ['What does "Fake GPS" mean?',
       'The phone reported its position from a fake-location app. Those check-ins are ignored for attendance.'],
+    ['Why does a field phone miss locations, and how do I find out?',
+      'Usually the phone\'s battery management puts FieldMate to sleep while the phone is locked and still (vivo, Xiaomi, Oppo and others are strict). On **Staff**, press **Diagnostics** on the employee\'s row: it shows what on the phone blocks locations and how to fix it, when Android killed the app and why, and every late reading. The employee can press **Send log now** under About on the phone to send it at once. Needs app 1.9.0 or later.'],
     ['How long is location history kept?',
       '31 days. Attendance records are kept.'],
   ] },

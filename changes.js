@@ -2,6 +2,12 @@
 // v: phone app version, or 'Dashboard' for dashboard-only updates (no app update needed).
 // items: [kind, text], kind = 'new' | 'fix' | 'changed'.
 const CHANGES = [
+  { v: '1.9.0', date: '2026-12-15', items: [
+    ['new', 'Field phones keep a diagnostics log (app kills and why, deep sleep, battery saver, late locations, uploads). Admins read it on Staff → Diagnostics.'],
+    ['new', 'About → Diagnostics on field phones: shows what may block location sharing, and "Send log now".'],
+    ['fix', 'When the phone puts location updates to sleep while standing still, an alarm wakes it for a reading, so fewer 15-minute readings are missed.'],
+    ['new', 'vivo and iQOO phones: a setup step to allow high background power use.'],
+  ] },
   { v: '1.8.1', date: '2026-12-15', items: [
     ['changed', 'Check out opens at 5 PM, instead of 1 hour after check-in. Staff who leave earlier: the office records it with Change on the Attendance page.'],
   ] },

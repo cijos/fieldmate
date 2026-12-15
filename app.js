@@ -506,7 +506,9 @@ async function loadStaff() {
     return el('tr', { className: s.active ? '' : 'inactive' },
       ...[s.emp_id, s.name, s.kind === 'field' ? 'Field' : 'Office', s.active ? 'Active' : 'Inactive',
         phone ? phone.model || 'Phone' : 'Not logged in'].map(x => el('td', { textContent: x })), ver(phone),
-      el('td', {}, el('div', { className: 'bar', style: 'margin:0;flex-wrap:nowrap' }, el('button', { textContent: 'Edit', onclick: () => edit(s) }), phone && reset)));
+      el('td', {}, el('div', { className: 'bar', style: 'margin:0;flex-wrap:nowrap' }, el('button', { textContent: 'Edit', onclick: () => edit(s) }),
+        phone && s.kind === 'field' && el('button', { textContent: 'Diagnostics', title: 'Why locations may be missing (app 1.9.0+)', onclick: act(() => diagnose(s)) }),
+        phone && reset)));
   });
   $('#requests').replaceChildren(...reqs);
   await loadLeaves();
@@ -659,3 +661,43 @@ function renderFaq(q = '') {
 }
 $('#faqq').oninput = e => renderFaq(e.target.value);
 renderFaq();
+
+// ------------------------------------------------------- phone diagnostics (admins, field phones on 1.9.0+)
+let diagWho = null;
+/** What in the phone's last power snapshot can stop locations, and what to change on the phone. */
+const DIAG_PROBLEMS = [
+  ['optimised', 'yes', 'Battery optimisation is on for FieldMate', 'Phone setup → "Let the app run in the background" → Allow'],
+  ['restricted', 'yes', 'Background use is restricted', 'App info → Battery → Unrestricted / Allow background activity'],
+  ['saver', 'on', 'Battery saver is on', 'Turn off battery saver, or exclude FieldMate from it'],
+  ['always', 'no', 'Location is not allowed all the time', 'App info → Permissions → Location → Allow all the time'],
+  ['gps', 'off', 'Location (GPS) is off', 'Turn on Location'],
+  ['bucket', 'rare', 'Android rarely lets FieldMate run', 'Open FieldMate daily; allow background use'],
+  ['bucket', 'restricted', 'Android has restricted FieldMate', 'App info → Battery → Unrestricted'],
+];
+const EVENT_LABEL = { start: 'App started', exit: 'App ended', service: 'Tracking', fix: 'Location', late: 'Late location', nudge: 'Wake-up',
+  watchdog: 'Check', sync: 'Upload', state: 'Phone state', screen: 'Screen', doze: 'Deep sleep', saver: 'Battery saver' };
+
+async function diagnose(s, day = today()) {
+  diagWho = s;
+  const r = await api(`phonelog?id=${s.id}&d=${day}`);
+  $('#diagwho').textContent = s.name;
+  $('#diagday').value = day;
+  const words = Object.fromEntries((r.state?.detail || '').split(' ').filter(Boolean).map(w => w.split('=')));
+  const bad = DIAG_PROBLEMS.filter(([k, v]) => words[k] === v);
+  const late = r.entries.filter(x => x.event === 'late').length, kills = r.entries.filter(x => x.event === 'exit').length;
+  $('#diagsum').replaceChildren(
+    !r.since ? el('p', { className: 'muted', textContent: 'No diagnostics from this phone yet. It needs FieldMate 1.9.0 or later; on the phone, About → Send log now sends it at once.' })
+      : el('div', {},
+        r.state && el('p', { className: 'muted', textContent: `Phone state at ${clock(r.state.ts)} on ${fmt(r.state.ts, { day: 'numeric', month: 'short' })}: battery ${words.battery ?? '?'}%${words.charging === 'yes' ? ' (charging)' : ''}, screen ${words.screen}, deep sleep ${words.doze}.` }),
+        ...(bad.length ? bad.map(([, , what, fix]) => el('p', { className: 'warn', textContent: `${what}. Fix: ${fix}.` }))
+          : [el('p', { textContent: 'Nothing in the phone settings is blocking locations.' })]),
+        r.exit && el('p', { className: 'muted', textContent: `Last time the app ended: ${r.exit.detail}, ${fmt(r.exit.ts, { day: 'numeric', month: 'short' })} ${clock(r.exit.ts)}.` }),
+        el('p', { className: 'muted', textContent: `This day: ${r.entries.length} entries, ${late} late location${late === 1 ? '' : 's'}, ${kills} app kill${kills === 1 ? '' : 's'}. Logs are kept ${r.keep} days.` })));
+  $('#diaglist').replaceChildren(r.entries.length ? el('table', { className: 'diag' }, ...r.entries.map(x =>
+    el('tr', { className: x.event === 'late' || x.event === 'exit' ? 'bad-row' : x.event === 'state' || x.event === 'sync' ? 'muted' : '' },
+      el('td', { textContent: clock(x.ts) }), el('td', { textContent: EVENT_LABEL[x.event] || x.event }), el('td', { textContent: x.detail }))))
+    : el('p', { className: 'muted', textContent: r.since ? 'Nothing logged on this day.' : '' }));
+  if (!$('#diag').open) $('#diag').showModal();
+}
+$('#diagday').onchange = act(() => diagWho && diagnose(diagWho, $('#diagday').value));
+$('#diagclose').onclick = () => $('#diag').close();

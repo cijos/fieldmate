@@ -142,3 +142,13 @@ ul.plain { list-style: none; padding: 0; } ul.plain li { display: flex; gap: 10p
 details.faq { border-bottom: 1px solid var(--line); padding: 6px 0; }
 details.faq summary { cursor: pointer; font-weight: 500; }
 details.faq p { margin: 6px 0 4px 16px; line-height: 1.5; color: var(--ink); }
+/* Phone diagnostics */
+#diag { width: min(760px, 94vw); }
+#diaglist { max-height: 55vh; overflow: auto; }
+table.diag td { padding: 3px 8px; vertical-align: top; font-size: 13px; }
+table.diag td:first-child { white-space: nowrap; font-variant-numeric: tabular-nums; }
+table.diag td:nth-child(2) { white-space: nowrap; font-weight: 500; }
+table.diag tr.bad-row td { color: var(--bad); }
+table.diag tr.muted td { color: var(--muted); }
+table.diag { width: 100%; }
+table.diag td:last-child { white-space: normal; overflow-wrap: anywhere; }

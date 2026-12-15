@@ -20,7 +20,7 @@
   <label>Password <input name="password" type="password" autocomplete="current-password" required></label>
   <button class="primary">Log in</button>
   <details><summary>About and support</summary>
-    <p>Version <span class="ver">1.8.1</span><br>Developed by Merlion Softworks</p>
+    <p>Version <span class="ver">1.9.0</span><br>Developed by Merlion Softworks</p>
     <p>Support<br><a href="mailto:merlion.softworks@gmail.com">merlion.softworks@gmail.com</a><br><a href="tel:+918075557217">8075557217</a></p>
   </details>
 </form>
@@ -100,7 +100,7 @@
   <main id="tab-about" hidden>
     <section>
       <h2>FieldMate</h2>
-      <p>Version <span class="ver">1.8.1</span><br>Developed by Merlion Softworks</p>
+      <p>Version <span class="ver">1.9.0</span><br>Developed by Merlion Softworks</p>
       <p>Support<br><a href="mailto:merlion.softworks@gmail.com">merlion.softworks@gmail.com</a><br><a href="tel:+918075557217">8075557217</a></p>
       <p><a href="app.apk" download="fieldmate.apk">Download the phone app</a></p>
     </section>
@@ -204,6 +204,12 @@
     <p id="adjerr" class="bad" role="alert"></p>
     <div class="bar"><span class="grow"></span><button type="button" id="adjcancel">Cancel</button><button class="primary">Save</button></div>
   </form>
+</dialog>
+<dialog id="diag">
+  <h2>Phone diagnostics</h2>
+  <div class="bar"><span id="diagwho" class="grow"></span><input id="diagday" type="date" aria-label="Day"><button type="button" id="diagclose">Close</button></div>
+  <div id="diagsum"></div>
+  <div id="diaglist" class="scroll"></div>
 </dialog>
 <div id="toast" role="status"></div>
 <script src="leaflet/leaflet.js"></script>
