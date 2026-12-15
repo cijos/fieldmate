@@ -507,8 +507,8 @@ async function loadStaff() {
       ...[s.emp_id, s.name, s.kind === 'field' ? 'Field' : 'Office', s.active ? 'Active' : 'Inactive',
         phone ? phone.model || 'Phone' : 'Not logged in'].map(x => el('td', { textContent: x })), ver(phone),
       el('td', {}, el('div', { className: 'bar', style: 'margin:0;flex-wrap:nowrap' }, el('button', { textContent: 'Edit', onclick: () => edit(s) }),
-        phone && s.kind === 'field' && el('button', { textContent: 'Diagnostics', title: 'Why locations may be missing (app 1.9.0+)', onclick: act(() => diagnose(s)) }),
-        phone && reset)));
+        phone && reset,
+        phone && s.kind === 'field' && el('button', { textContent: 'Diagnostics', title: 'Why locations may be missing (app 1.9.0+)', onclick: act(() => diagnose(s)) }))));
   });
   $('#requests').replaceChildren(...reqs);
   await loadLeaves();
