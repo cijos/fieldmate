@@ -75,6 +75,7 @@ button.danger { color: var(--bad); }
 #hlist .num span { color: #fff; }
 #hlist .name { border: 0; padding: 0; background: none; font-weight: 600; text-align: left; }
 aside { overflow: auto; background: var(--card); border-left: 1px solid var(--line); }
+#mkind { display: block; margin: 12px 14px 0; width: calc(100% - 28px); }
 #summary { margin: 0; padding: 12px 14px; border-bottom: 1px solid var(--line); }
 .person { padding: 10px 14px; border-bottom: 1px solid var(--line); }
 .person .top { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }

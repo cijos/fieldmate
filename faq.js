@@ -38,6 +38,8 @@ const FAQ = [
       'That phone has not installed the latest version yet. Hover over it to see which version is waiting. "Before 1.7.2" means the phone is too old to report its version.'],
   ] },
   { topic: 'Tracking and the map', items: [
+    ['Can the live map show only office or only field staff?',
+      'Yes. Pick **All staff**, **Office staff** or **Field staff** above the list on the live map. The pins, the list and the counts change; the "no location for an hour" warning still shows all field staff. The choice is remembered in this browser.'],
     ['When are staff tracked?',
       'Only on working days, between check-in and check-out. Field staff: every 15 minutes, and every minute while travelling above 10 km/h. Office staff: only at check-in and check-out.'],
     ['What do "Check location now" and "Refresh every 5 s / 10 s" do?',

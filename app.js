@@ -118,8 +118,19 @@ async function poll() {
 }
 document.addEventListener('visibilitychange', () => { if (!document.hidden && !$('#app').hidden) poll(); });
 
-let people = [], office;
+let people = [], office, lastLive;
+// Live map filter by staff type (all / office / field), remembered in this browser
+const KIND_KEY = 'fieldmate_mapkind', KIND_NAME = { office: 'Office staff', field: 'Field staff' };
+let mapKind = KIND_NAME[localStorage.getItem(KIND_KEY)] ? localStorage.getItem(KIND_KEY) : 'all';
+$('#mkind').value = mapKind;
+$('#mkind').onchange = () => {
+  mapKind = $('#mkind').value;
+  localStorage.setItem(KIND_KEY, mapKind);
+  fitted = false;
+  if (lastLive) draw(lastLive);
+};
 function draw(d) {
+  lastLive = d;
   people = d.staff;
   office = d.office;
   $('#pending').hidden = !d.pending;
@@ -134,7 +145,8 @@ function draw(d) {
   }
   const seen = new Set(), pts = [[d.office.lat, d.office.lon]];
   const count = { in: 0, away: 0, stale: 0 };
-  const rows = d.staff.map(s => {
+  const shown = mapKind === 'all' ? d.staff : d.staff.filter(s => s.kind === mapKind);
+  const rows = shown.map(s => {
     const [cls, label] = state(s, d.now);
     count[cls]++;
     if (s.loc) {
@@ -158,7 +170,7 @@ function draw(d) {
   $('#people').replaceChildren(...rows);
   if (key) document.querySelector(`[data-key="${CSS.escape(key)}"]`)?.focus();
   quietAlerts(d.staff.filter(s => s.quiet));
-  $('#summary').textContent = `${count.in} in office, ${count.away} away, ${count.stale} no signal` +
+  $('#summary').textContent = (KIND_NAME[mapKind] ? KIND_NAME[mapKind] + ': ' : '') + `${count.in} in office, ${count.away} away, ${count.stale} no signal` +
     (d.working ? '' : '. Outside work hours: showing last known places.');
 }
 

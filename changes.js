@@ -2,6 +2,9 @@
 // v: phone app version, or 'Dashboard' for dashboard-only updates (no app update needed).
 // items: [kind, text], kind = 'new' | 'fix' | 'changed'.
 const CHANGES = [
+  { v: 'Dashboard', date: '2026-12-16', items: [
+    ['new', 'Live map: choose All staff, Office staff or Field staff to show only that group. The choice is remembered in this browser.'],
+  ] },
   { v: '1.9.0', date: '2026-12-15', items: [
     ['new', 'Field phones keep a diagnostics log (app kills and why, deep sleep, battery saver, late locations, uploads). Admins read it on Staff → Diagnostics.'],
     ['new', 'About → Diagnostics on field phones: shows what may block location sharing, and "Send log now".'],
