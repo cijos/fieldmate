@@ -38,6 +38,8 @@ const FAQ = [
       'That phone has not installed the latest version yet. Hover over it to see which version is waiting. "Before 1.7.2" means the phone is too old to report its version.'],
   ] },
   { topic: 'Tracking and the map', items: [
+    ['Can staff check in or out with GPS turned off?',
+      'No (app 1.10.0 and later), for office and field staff. If location (GPS) is off, the phone asks to turn it on and then carries on with the check-in or check-out. If no position can be found, it says so and nothing is recorded; the employee tries again near a window or outside. Older app versions could still check in without a location, so make sure every phone has updated. The office can still record a check-in or check-out with **Change** on the Attendance page.'],
     ['Can the live map show only office or only field staff?',
       'Yes. Pick **All staff**, **Office staff** or **Field staff** above the list on the live map. The pins, the list and the counts change; the "no location for an hour" warning still shows all field staff. The choice is remembered in this browser.'],
     ['When are staff tracked?',

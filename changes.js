@@ -2,6 +2,11 @@
 // v: phone app version, or 'Dashboard' for dashboard-only updates (no app update needed).
 // items: [kind, text], kind = 'new' | 'fix' | 'changed'.
 const CHANGES = [
+  { v: '1.10.0', date: '2026-12-16', items: [
+    ['changed', 'Check in and check out need a GPS location, for office and field staff. Nothing is recorded without one.'],
+    ['new', 'If location (GPS) is off when you tap Check in or Check out, the phone asks you to turn it on and then carries on by itself.'],
+    ['new', 'If location permission is missing, the phone asks for it first.'],
+  ] },
   { v: 'Dashboard', date: '2026-12-16', items: [
     ['new', 'Live map: choose All staff, Office staff or Field staff to show only that group. The choice is remembered in this browser.'],
   ] },
